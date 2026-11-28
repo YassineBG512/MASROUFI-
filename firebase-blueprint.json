@@ -1,0 +1,193 @@
+{
+  "entities": {
+    "BudgetMensuel": {
+      "title": "BudgetMensuel",
+      "description": "Monthly student budget configuration with locked savings target and daily spending cap in DH.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "moisAnnee": {
+          "type": "string",
+          "description": "Display label for the active budget month and year (e.g., Novembre 2026)."
+        },
+        "montantMensuel": {
+          "type": "number",
+          "description": "Total monthly budget in DH."
+        },
+        "montantEpargne": {
+          "type": "number",
+          "description": "Locked monthly savings target in DH."
+        },
+        "libelleEpargne": {
+          "type": "string",
+          "description": "Label describing the locked savings goal."
+        },
+        "plafondQuotidien": {
+          "type": "number",
+          "description": "Daily spending cap in DH."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation (clients submit FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on update (clients submit FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "moisAnnee",
+        "montantMensuel",
+        "montantEpargne",
+        "libelleEpargne",
+        "plafondQuotidien",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Depense": {
+      "title": "Depense",
+      "description": "Individual student expense entry in DH categorized as Essentiel or Extra.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "titre": {
+          "type": "string",
+          "description": "Short title of the expense."
+        },
+        "montant": {
+          "type": "number",
+          "description": "Amount spent in DH (must be positive)."
+        },
+        "categorie": {
+          "type": "string",
+          "enum": [
+            "ALIMENTATION",
+            "TRANSPORT",
+            "ETUDES",
+            "FACTURES",
+            "LOISIRS",
+            "SANTE",
+            "AUTRE"
+          ],
+          "description": "Expense category enum name."
+        },
+        "essentiel": {
+          "type": "boolean",
+          "description": "True if essential expense, false if extra."
+        },
+        "dateDepense": {
+          "type": "string",
+          "description": "ISO date YYYY-MM-DD."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation (clients submit FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on update (clients submit FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "titre",
+        "montant",
+        "categorie",
+        "essentiel",
+        "dateDepense",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChargeFixe": {
+      "title": "ChargeFixe",
+      "description": "Recurring monthly fixed student bill (rent, Wi-Fi, utilities) with due day and 48h reminder flag.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "nom": {
+          "type": "string",
+          "description": "Name of the fixed charge."
+        },
+        "montant": {
+          "type": "number",
+          "description": "Monthly charge amount in DH (must be positive)."
+        },
+        "jourEcheance": {
+          "type": "integer",
+          "description": "Monthly due day from 1 to 31."
+        },
+        "payee": {
+          "type": "boolean",
+          "description": "True if paid for the current cycle."
+        },
+        "alerteActive": {
+          "type": "boolean",
+          "description": "True if due-date reminder badge is enabled."
+        },
+        "iconType": {
+          "type": "string",
+          "enum": [
+            "LOYER",
+            "WIFI",
+            "EAU",
+            "ELECTRICITE",
+            "TRANSPORT",
+            "AUTRE"
+          ],
+          "description": "Icon category for the fixed charge."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation (clients submit FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on update (clients submit FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "nom",
+        "montant",
+        "jourEcheance",
+        "payee",
+        "alerteActive",
+        "iconType",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/budgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/BudgetMensuel" },
+      "description": "User-scoped monthly budget settings."
+    },
+    "/users/{userId}/depenses/{depenseId}": {
+      "schema": { "$ref": "#/entities/Depense" },
+      "description": "User-scoped daily expenses."
+    },
+    "/users/{userId}/charges_fixes/{chargeId}": {
+      "schema": { "$ref": "#/entities/ChargeFixe" },
+      "description": "User-scoped recurring fixed monthly charges."
+    }
+  }
+}

@@ -1,0 +1,130 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidBudget(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.moisAnnee is string && data.moisAnnee.size() >= 1 && data.moisAnnee.size() <= 50 &&
+             data.montantMensuel is number && data.montantMensuel >= 0 && data.montantMensuel <= 1000000 &&
+             data.montantEpargne is number && data.montantEpargne >= 0 && data.montantEpargne <= 1000000 &&
+             data.libelleEpargne is string && data.libelleEpargne.size() >= 1 && data.libelleEpargne.size() <= 100 &&
+             data.plafondQuotidien is number && data.plafondQuotidien >= 0 && data.plafondQuotidien <= 100000;
+    }
+
+    function isValidDepense(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.titre is string && data.titre.size() >= 1 && data.titre.size() <= 120 &&
+             data.montant is number && data.montant > 0 && data.montant <= 1000000 &&
+             data.categorie is string && data.categorie in ['ALIMENTATION', 'TRANSPORT', 'ETUDES', 'FACTURES', 'LOISIRS', 'SANTE', 'AUTRE'] &&
+             data.essentiel is bool &&
+             data.dateDepense is string && data.dateDepense.size() == 10 && data.dateDepense.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidChargeFixe(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.nom is string && data.nom.size() >= 1 && data.nom.size() <= 120 &&
+             data.montant is number && data.montant > 0 && data.montant <= 1000000 &&
+             data.jourEcheance is int && data.jourEcheance >= 1 && data.jourEcheance <= 31 &&
+             data.payee is bool &&
+             data.alerteActive is bool &&
+             data.iconType is string && data.iconType in ['LOYER', 'WIFI', 'EAU', 'ELECTRICITE', 'TRANSPORT', 'AUTRE'];
+    }
+
+    match /users/{userId}/budgets/{budgetId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(budgetId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(budgetId) &&
+                       incoming().keys().hasAll(['userId', 'moisAnnee', 'montantMensuel', 'montantEpargne', 'libelleEpargne', 'plafondQuotidien', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'moisAnnee', 'montantMensuel', 'montantEpargne', 'libelleEpargne', 'plafondQuotidien', 'createdAt', 'updatedAt']) &&
+                       isValidBudget(incoming(), userId) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(budgetId) &&
+                       isValidBudget(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['moisAnnee', 'montantMensuel', 'montantEpargne', 'libelleEpargne', 'plafondQuotidien', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(budgetId);
+    }
+
+    match /users/{userId}/depenses/{depenseId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(depenseId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(depenseId) &&
+                       incoming().keys().hasAll(['userId', 'titre', 'montant', 'categorie', 'essentiel', 'dateDepense', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'titre', 'montant', 'categorie', 'essentiel', 'dateDepense', 'createdAt', 'updatedAt']) &&
+                       isValidDepense(incoming(), userId) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(depenseId) &&
+                       isValidDepense(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['titre', 'montant', 'categorie', 'essentiel', 'dateDepense', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(depenseId);
+    }
+
+    match /users/{userId}/charges_fixes/{chargeId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(chargeId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(chargeId) &&
+                       incoming().keys().hasAll(['userId', 'nom', 'montant', 'jourEcheance', 'payee', 'alerteActive', 'iconType', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'nom', 'montant', 'jourEcheance', 'payee', 'alerteActive', 'iconType', 'createdAt', 'updatedAt']) &&
+                       isValidChargeFixe(incoming(), userId) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(chargeId) &&
+                       isValidChargeFixe(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['nom', 'montant', 'jourEcheance', 'payee', 'alerteActive', 'iconType', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(chargeId);
+    }
+  }
+}

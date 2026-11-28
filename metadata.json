@@ -1,0 +1,6 @@
+{
+  "name": "Masroufi-Etudiant",
+  "description": "Gestionnaire intelligent de budget étudiant 100% local en DH.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
